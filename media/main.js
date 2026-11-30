@@ -61,6 +61,11 @@
   const imgCache = new Map(); // src -> Image, so switching match/skills doesn't flicker
   let lastMouse = null;
   let drag = null; // active pan / point drag (see the drag section)
+  let flash = null; // { step, start }: a point pulsing because the editor cursor moved onto it
+  let flashRunning = false;
+  let lastFocus = -1; // last step focused from the editor, so typing on that line doesn't re-trigger it
+  let tipPinned = false; // popup opened from the editor (not by hovering)
+  const FLASH_MS = 1100;
 
   speedSel.value = String(speed);
 
@@ -363,6 +368,20 @@
     const sel = i === selStep;
     const [sx, sy] = toScreen(s.end.x, s.end.y);
     const r = sel ? 9 : 7;
+    if (flash && flash.step === i) {
+      const t = (performance.now() - flash.start) / FLASH_MS;
+      if (t < 1) {
+        const phase = (t * 2) % 1; // two pulses
+        ctx.save();
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = (1 - phase) * 0.9;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r + 3 + phase * 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
     ctx.save();
     if (selStep >= 0 && !sel) ctx.globalAlpha = 0.75;
     drawHeading(i, s, sx, sy, r, color);
@@ -464,9 +483,47 @@
   function selectStep(i, opts) {
     selStep = i;
     const s = routine && routine.steps[i];
-    if (s && !playing) setTime(s.startTime);
+    if (s && !playing) setTime(s.endTime); // show the robot at that point
     else draw();
     if (opts && opts.reveal) revealStep(i);
+  }
+
+  function flashLoop() {
+    if (!flash) {
+      flashRunning = false;
+      return;
+    }
+    draw();
+    if (performance.now() - flash.start < FLASH_MS) requestAnimationFrame(flashLoop);
+    else {
+      flash = null;
+      flashRunning = false;
+      draw();
+    }
+  }
+
+  /** The editor cursor landed on this step's code: select it, bring it into view, pulse it, show its popup. */
+  function focusStep(i) {
+    const s = routine && routine.steps[i];
+    if (!s || !s.end) return;
+    selectStep(i);
+    // pan if the point is outside the zoomed-in view
+    let [sx, sy] = toScreen(s.end.x, s.end.y);
+    const m = 30;
+    if (sx < m || sy < m || sx > size - m || sy > size - m) {
+      setView(s.end.x, s.end.y, half);
+      [sx, sy] = toScreen(s.end.x, s.end.y);
+    }
+    // scroll the view back up to the field if it was scrolled away
+    if (wrap.scrollIntoView) wrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    flash = { step: i, start: performance.now() };
+    if (!flashRunning) {
+      flashRunning = true;
+      requestAnimationFrame(flashLoop);
+    }
+    draw();
+    showTooltip(stepTooltip(i), sx, sy);
+    tipPinned = true;
   }
 
   // ------------------------------------------------------------------ hit testing / tooltip
@@ -543,6 +600,7 @@
   }
 
   function hideTooltip() {
+    tipPinned = false;
     tooltip.style.display = 'none';
   }
 
@@ -797,7 +855,11 @@
     const d = drag;
     drag = null;
     if (!d) return;
-    if (d.moved || d.blocked) suppressClick = true;
+    if (d.moved || d.blocked) {
+      // swallow the click that follows this mouseup, but not a later one (the drag may end off the field)
+      suppressClick = true;
+      setTimeout(() => (suppressClick = false), 0);
+    }
     if (d.mode === 'pan' || !d.moved || !d.values) return;
     // Did anything change compared with the code?
     const s0 = d.orig.steps[d.step];
@@ -890,6 +952,7 @@
       selectStep(Math.max(0, selStep - 1), { reveal: true });
     } else if (e.key === 'Escape') {
       selStep = -1;
+      hideTooltip();
       draw();
     }
   });
@@ -951,6 +1014,9 @@
 
     if (routine.name !== prevName) {
       selStep = -1;
+      lastFocus = -1;
+      flash = null;
+      hideTooltip();
       time = 0;
       playing = false;
       if (fitMode) fitView();
@@ -983,7 +1049,19 @@
       }
       if (previewPending && drag) sendPreview();
     } else if (msg.type === 'cursor' && routine) {
-      if (msg.step >= 0) selectStep(msg.step);
+      if (msg.step < 0) return;
+      if (msg.focus) {
+        // cursor on the motion itself (e.g. a moveToPose line)
+        if (msg.step !== lastFocus || msg.mouse) focusStep(msg.step);
+        lastFocus = msg.step;
+        return;
+      }
+      lastFocus = -1;
+      if (tipPinned) {
+        hideTooltip();
+        tipPinned = false;
+      }
+      if (msg.step !== selStep) selectStep(msg.step);
     }
   });
 

@@ -144,7 +144,11 @@ The **Key** under the field explains every symbol. Click "Key" to fold it away.
 ### Finding things in the code
 
 * **Click** a point or a path and the matching line in the editor is highlighted. If points overlap, click again to cycle through them.
-* Moving your cursor in the code highlights the matching point on the field and switches routines as you move between functions.
+* **Click on a motion in the code** (for example a `moveToPose` line) and it works the other way round:
+  * that line is highlighted in the editor;
+  * the point flashes on the field, and the view pans to it if you're zoomed in;
+  * its popup opens, showing where it is, which way the robot faces, its top speed and when it arrives.
+* Clicking anywhere else inside a routine selects the matching point quietly, and moving into another function switches to that routine.
 
 ### Dragging points (edits your code)
 

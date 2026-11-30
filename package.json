@@ -3,7 +3,17 @@
   "displayName": "LemLib Auton Visualizer",
   "description": "Plots the LemLib autonomous routines in your auton.cpp on a VEX field in a sidebar, in the style of path.jerry.io, with headings, timing and everything that happens between motions.",
   "version": "0.2.0",
-  "publisher": "auton-tools",
+  "publisher": "DanielTaich",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Luchik28/Auton-Visualizer-Extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Luchik28/Auton-Visualizer-Extension/issues"
+  },
+  "homepage": "https://github.com/Luchik28/Auton-Visualizer-Extension#readme",
   "engines": {
     "vscode": "^1.74.0"
   },
@@ -160,6 +170,7 @@
   },
   "scripts": {
     "test": "node test/smoke.js",
-    "package": "npx --yes @vscode/vsce package --allow-missing-repository --skip-license"
+    "package": "npx --yes @vscode/vsce package",
+    "publish": "npx --yes @vscode/vsce publish"
   }
 }

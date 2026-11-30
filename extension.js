@@ -260,13 +260,27 @@ class AutonVisualizer {
     for (const w of this.webviews) w.postMessage(this.stateMessage(w));
   }
 
-  postCursor(line) {
+  /**
+   * Tell the field which step the editor cursor is in. When the cursor is on a motion itself
+   * (e.g. a moveToPose line), that statement is highlighted in the editor and the field focuses
+   * the point: it flashes, scrolls into view and shows its popup.
+   */
+  postCursor(line, editor, mouse) {
     const r = this.currentRoutine();
     if (!r || line < r.line || line > r.endLine) return;
     let step = r.steps.findIndex((s) => line >= s.blockStart && line <= s.blockEnd);
     const ev = r.events.find((e) => line >= e.line && line <= e.endLine && e.kind !== 'control');
     if (ev) step = ev.step;
-    for (const w of this.webviews) w.postMessage({ type: 'cursor', step, event: ev ? ev.index : -1 });
+    const s = r.steps[step];
+    const onMotion = !ev && !!s && s.line != null && line >= s.line && line <= s.endLine && (s.kind === 'motion' || s.line !== r.line);
+    if (onMotion && editor) {
+      const doc = editor.document;
+      const end = Math.min(s.endLine, doc.lineCount - 1);
+      editor.setDecorations(this.blockDeco, []);
+      editor.setDecorations(this.focusDeco, [new vscode.Range(s.line, 0, end, doc.lineAt(end).text.length)]);
+      this.decoratedRange = { uri: doc.uri.toString(), start: s.line, end };
+    }
+    for (const w of this.webviews) w.postMessage({ type: 'cursor', step, event: ev ? ev.index : -1, focus: onMotion, mouse: !!mouse });
   }
 
   async onMessage(msg, webview) {
@@ -426,7 +440,8 @@ class AutonVisualizer {
       this.selected = fn.name;
       this.postState();
     }
-    if (this.follow) this.postCursor(line);
+    // TextEditorSelectionChangeKind.Mouse === 2
+    if (this.follow) this.postCursor(line, e.textEditor, e.kind === 2);
   }
 
   onDocChange(e) {
