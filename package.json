@@ -1,0 +1,165 @@
+{
+  "name": "lemlib-auton-visualizer",
+  "displayName": "LemLib Auton Visualizer",
+  "description": "Plots the LemLib autonomous routines in your auton.cpp on a VEX field in a sidebar, in the style of path.jerry.io, with headings, timing and everything that happens between motions.",
+  "version": "0.2.0",
+  "publisher": "auton-tools",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "vex",
+    "v5",
+    "lemlib",
+    "pros",
+    "autonomous",
+    "path"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:cpp",
+    "onLanguage:c"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "autonVisualizer",
+          "title": "Auton Visualizer",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "autonVisualizer": [
+        {
+          "type": "webview",
+          "id": "autonVisualizer.view",
+          "name": "Path"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "autonVisualizer.openPanel",
+        "title": "Open Auton Visualizer in Editor",
+        "category": "Auton Visualizer",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "autonVisualizer.refresh",
+        "title": "Refresh",
+        "category": "Auton Visualizer",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "autonVisualizer.showRoutine",
+        "title": "Show Routine in Auton Visualizer",
+        "category": "Auton Visualizer"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "autonVisualizer.refresh",
+          "when": "view == autonVisualizer.view",
+          "group": "navigation@1"
+        },
+        {
+          "command": "autonVisualizer.openPanel",
+          "when": "view == autonVisualizer.view",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "autonVisualizer.showRoutine",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Auton Visualizer",
+      "properties": {
+        "autonVisualizer.maxVelocity": {
+          "type": "number",
+          "default": 70,
+          "minimum": 1,
+          "markdownDescription": "Robot top speed in **inches/second** at `maxSpeed = 127`. Used for the paths' speed colours and the time estimates. (450 rpm on 3.25\" wheels is about 76 in/s in theory.)"
+        },
+        "autonVisualizer.acceleration": {
+          "type": "number",
+          "default": 150,
+          "minimum": 1,
+          "markdownDescription": "Linear acceleration and deceleration in **in/s²**."
+        },
+        "autonVisualizer.maxAngularVelocity": {
+          "type": "number",
+          "default": 400,
+          "minimum": 1,
+          "markdownDescription": "Turning speed in **degrees/second** at `maxSpeed = 127`."
+        },
+        "autonVisualizer.angularAcceleration": {
+          "type": "number",
+          "default": 2000,
+          "minimum": 1,
+          "markdownDescription": "Angular acceleration in **deg/s²**."
+        },
+        "autonVisualizer.defaultLead": {
+          "type": "number",
+          "default": 0.6,
+          "minimum": 0,
+          "maximum": 1,
+          "markdownDescription": "Boomerang `lead` used for `moveToPose` when the call doesn't set `.lead` (LemLib's default is 0.6)."
+        },
+        "autonVisualizer.trackWidth": {
+          "type": "number",
+          "default": 12,
+          "minimum": 1,
+          "markdownDescription": "Drivetrain track width in inches (used for swing turns)."
+        },
+        "autonVisualizer.robotWidth": {
+          "type": "number",
+          "default": 15,
+          "minimum": 1,
+          "markdownDescription": "Robot width in inches (drawing only)."
+        },
+        "autonVisualizer.robotLength": {
+          "type": "number",
+          "default": 15,
+          "minimum": 1,
+          "markdownDescription": "Robot length in inches (drawing only)."
+        },
+        "autonVisualizer.field": {
+          "type": "string",
+          "enum": ["auto", "match", "skills"],
+          "enumDescriptions": [
+            "Skills field for routines whose name contains \"skill\", match field otherwise",
+            "Always the match field",
+            "Always the skills field"
+          ],
+          "default": "auto",
+          "markdownDescription": "Which built-in field to draw under the paths. You can also switch it from the menu in the top-left corner of the field."
+        },
+        "autonVisualizer.fieldImage": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Field image drawn under the paths. Leave empty to use the built-in match or skills field (see `#autonVisualizer.field#`), set to `none` for plain tiles, or give a PNG/JPG path (relative to the workspace or absolute). A custom image should be cropped exactly to the field walls, with **+Y pointing up** in the image."
+        },
+        "autonVisualizer.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show a **▶ Show in Auton Visualizer** link above each routine."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node test/smoke.js",
+    "package": "npx --yes @vscode/vsce package --allow-missing-repository --skip-license"
+  }
+}
